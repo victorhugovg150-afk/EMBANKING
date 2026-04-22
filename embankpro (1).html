@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Embank Pro</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:#020617;
+  color:#fff;
+}
+
+/* HEADER */
+header{
+  padding:15px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid #1e293b;
+}
+
+/* CONTAINER */
+.container{
+  padding:15px;
+}
+
+/* GRID */
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+/* CARDS */
+.card{
+  background:#0f172a;
+  padding:15px;
+  border-radius:12px;
+  border:1px solid #1e293b;
+  margin-bottom:10px;
+}
+
+.overdue{
+  border-left:4px solid red;
+}
+
+/* BOTÕES */
+button{
+  padding:10px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.btn-green{background:#10b981;color:#fff}
+.btn-red{background:#ef4444;color:#fff}
+.btn-gray{background:#334155;color:#fff}
+
+/* FAB */
+.fab{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  width:60px;
+  height:60px;
+  border-radius:50%;
+  background:#10b981;
+  font-size:26px;
+  color:#fff;
+}
+
+/* INPUT */
+input,select{
+  width:100%;
+  padding:10px;
+  margin:5px 0;
+  border-radius:8px;
+  border:none;
+  background:#020617;
+  color:#fff;
+}
+
+/* MODAL */
+.modal{
+  display:none;
+  position:fixed;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.8);
+}
+
+.modal-content{
+  background:#020617;
+  margin:50px 10px;
+  padding:20px;
+  border-radius:10px;
+}
+
+/* ACTIONS */
+.actions{
+  display:flex;
+  gap:5px;
+  flex-wrap:wrap;
+  margin-top:8px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>💰 Embank Pro</h2>
+  <button class="btn-gray" onclick="abrirCliente()">Cliente</button>
+</header>
+
+<div class="container">
+
+  <div class="grid">
+    <div class="card">Saldo<br><b id="saldo"></b></div>
+    <div class="card">Atraso<br><b id="atrasoTotal"></b></div>
+  </div>
+
+  <div id="lista"></div>
+
+</div>
+
+<button class="fab" onclick="abrirEmp()">+</button>
+
+<!-- LOGIN -->
+<div class="modal" id="loginModal" style="display:block">
+<div class="modal-content">
+<h3>Login</h3>
+<input id="senha" type="password" placeholder="Senha">
+<button class="btn-green" onclick="login()">Entrar</button>
+</div>
+</div>
+
+<!-- CLIENTE -->
+<div class="modal" id="mCliente">
+<div class="modal-content">
+<h3>Cliente</h3>
+<input id="nome" placeholder="Nome">
+<input id="tel" placeholder="Telefone">
+<input id="cpf" placeholder="CPF">
+<button class="btn-green" onclick="salvarCliente()">Salvar</button>
+<button class="btn-gray" onclick="fechar()">Voltar</button>
+</div>
+</div>
+
+<!-- EMP -->
+<div class="modal" id="mEmp">
+<div class="modal-content">
+<h3>Empréstimo</h3>
+
+<select id="cliente"></select>
+<input id="valor" type="number" placeholder="Valor">
+<input id="juros" type="number" placeholder="% Juros">
+<input id="jurosDia" type="number" placeholder="% Juros diário">
+<input id="parcelas" type="number" placeholder="Parcelas">
+<input id="vencimento" type="date">
+
+<button class="btn-green" onclick="salvarEmp()">Salvar</button>
+<button class="btn-gray" onclick="fechar()">Voltar</button>
+
+</div>
+</div>
+
+<script>
+let senhaPadrao='1234';
+
+function login(){
+  if(senha.value===senhaPadrao){
+    loginModal.style.display='none'
+  }else alert('Senha errada')
+}
+
+let clientes=JSON.parse(localStorage.getItem('c'))||[];
+let emp=JSON.parse(localStorage.getItem('e'))||[];
+
+function abrirCliente(){mCliente.style.display='block'}
+function abrirEmp(){atualizarSelect();mEmp.style.display='block'}
+function fechar(){mCliente.style.display='none';mEmp.style.display='none'}
+
+function salvarCliente(){
+  clientes.push({nome:nome.value,tel:tel.value,cpf:cpf.value});
+  localStorage.setItem('c',JSON.stringify(clientes));
+  location.reload();
+}
+
+function atualizarSelect(){
+  cliente.innerHTML='';
+  clientes.forEach((c,i)=>{
+    cliente.innerHTML+=`<option value="${i}">${c.nome}</option>`
+  });
+}
+
+function calc(v,j){
+  return v + (v*(j/100));
+}
+
+function salvarEmp(){
+  let c=clientes[cliente.value];
+
+  let o={
+    nome:c.nome,
+    tel:c.tel,
+    valor:+valor.value,
+    juros:+juros.value,
+    jurosDia:+jurosDia.value,
+    parcelas:+parcelas.value||1,
+    venc:vencimento.value,
+    pago:false
+  };
+
+  o.total=calc(o.valor,o.juros);
+  emp.push(o);
+
+  localStorage.setItem('e',JSON.stringify(emp));
+  location.reload();
+}
+
+function dias(v){
+  let d=Math.floor((new Date()-new Date(v))/(1000*60*60*24));
+  return d>0?d:0;
+}
+
+function pagar(i){
+  emp[i].pago=true;
+  localStorage.setItem('e',JSON.stringify(emp));
+  location.reload();
+}
+
+function excluir(i){
+  if(confirm('Apagar?')){
+    emp.splice(i,1);
+    localStorage.setItem('e',JSON.stringify(emp));
+    location.reload();
+  }
+}
+
+function cobrar(tel,nome,val){
+  let msg=`Olá ${nome}, pagamento pendente R$ ${val}`;
+  window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`);
+}
+
+function render(){
+  let saldo=0;
+  let atraso=0;
+  lista.innerHTML='';
+
+  emp.sort((a,b)=>new Date(a.venc)-new Date(b.venc));
+
+  emp.forEach((e,i)=>{
+    let d=dias(e.venc);
+    let multa=(e.total*(e.jurosDia/100))*d;
+    let total=e.total+multa;
+
+    if(!e.pago) saldo+=total;
+    if(d>0&&!e.pago) atraso+=total;
+
+    lista.innerHTML+=`
+    <div class="card ${d>0&&!e.pago?'overdue':''}">
+      <b>${e.nome}</b><br>
+      R$ ${total.toFixed(2)}<br>
+      ${e.pago?'Pago':d>0?d+' dias atraso':'Em dia'}
+
+      <div class="actions">
+        ${!e.pago?`<button class="btn-green" onclick="pagar(${i})">Receber</button>`:''}
+        <button class="btn-gray" onclick="cobrar('${e.tel}','${e.nome}','${total.toFixed(2)}')">Cobrar</button>
+        <button class="btn-red" onclick="excluir(${i})">Excluir</button>
+      </div>
+    </div>`;
+  });
+
+  saldo.innerText='R$ '+saldo.toFixed(2);
+  atrasoTotal.innerText='R$ '+atraso.toFixed(2);
+}
+
+render();
+</script>
+
+</body>
+</html>
